@@ -7,7 +7,7 @@ DIRECOES = {"E": (0, -1), "D": (0, 1), "C": (-1, 0), "B": (1, 0)}
 PAREDE, INICIO, OBJETIVO = "1", "2", "X"
 
 # 1 = parede | 0 = livre | 2 = início | X = objetivo
-# Sala aberta: a DFS faz um "zigue-zague" longo, mas existe um caminho direto
+
 MAPA_SALA = [
     "11111111",
     "12000001",

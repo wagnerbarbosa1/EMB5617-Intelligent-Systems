@@ -48,7 +48,7 @@ class FilhoAgent(Agent):
                     return
                 print(f"[Filho] <- inform({resp.body})")
                 self.i += 1
-            else:                          # terminou o caminho: avisa o Pai
+            else:                         
                 await self.avisar_pai("inform", "Cheguei!")
                 self.kill()
 

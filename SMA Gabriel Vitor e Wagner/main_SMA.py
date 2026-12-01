@@ -8,12 +8,12 @@ LAB_JID, LAB_PASS = "labirinto@localhost", "senha123"
 PAI_JID, PAI_PASS = "pai@localhost", "senha123"
 FILHO_JID, FILHO_PASS = "filho@localhost", "senha123"
 
-MAPA = MAPA_PADRAO      # troque por MAPA_SALA para ver a otimização funcionando
+MAPA = MAPA_SALA
 
 
 async def main():
     lab = LabirintoAgent(LAB_JID, LAB_PASS, mapa=MAPA)
-    await lab.start()                 # Labirinto e Filho primeiro, para já estarem ouvindo
+    await lab.start()                
 
     filho = FilhoAgent(FILHO_JID, FILHO_PASS, labirinto_jid=LAB_JID)
     await filho.start()
@@ -21,7 +21,7 @@ async def main():
     pai = PaiAgent(PAI_JID, PAI_PASS, labirinto_jid=LAB_JID, filho_jid=FILHO_JID)
     await pai.start()
 
-    while pai.is_alive():             # o Pai termina por último (depois do "Cheguei!")
+    while pai.is_alive():            
         await asyncio.sleep(0.5)
 
     if filho.is_alive():
