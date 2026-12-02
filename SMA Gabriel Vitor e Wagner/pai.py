@@ -1,3 +1,4 @@
+import asyncio
 from spade.agent import Agent
 from spade.behaviour import CyclicBehaviour, OneShotBehaviour
 from spade.message import Message
@@ -42,7 +43,6 @@ class PaiAgent(Agent):
         async def perguntar(self, performative, corpo):
             msg = Message(to=self.agent.labirinto_jid)
             msg.set_metadata("performative", performative)
-            msg.set_metadata("ontology", "labirinto")
             msg.body = corpo
             print(f"[Pai] -> {performative}({corpo})")
             await self.send(msg)
@@ -91,8 +91,7 @@ class PaiAgent(Agent):
 
         async def on_end(self):
             if self.agent.achou:
-                self.agent.add_behaviour(self.agent.AvisarFilho(),
-                                         Template(metadata={"ontology": "filho"}))
+                self.agent.add_behaviour(self.agent.AvisarFilho())
             else:
                 await self.agent.stop()
 
@@ -100,7 +99,6 @@ class PaiAgent(Agent):
         async def run(self):
             msg = Message(to=self.agent.filho_jid)
             msg.set_metadata("performative", "propose")
-            msg.set_metadata("ontology", "filho")
             msg.body = ",".join(self.agent.caminho)
             print(f"[Pai] -> propose({msg.body})")
             await self.send(msg)
@@ -112,7 +110,8 @@ class PaiAgent(Agent):
                 print(f"[Pai] <- {resp.get_metadata('performative')}({resp.body})")
 
         async def on_end(self):
+            await asyncio.sleep(0.5)
             await self.agent.stop()
 
     async def setup(self):
-        self.add_behaviour(self.Resolver(), Template(metadata={"ontology": "labirinto"}))
+        self.add_behaviour(self.Resolver())

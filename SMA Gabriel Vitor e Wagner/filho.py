@@ -1,3 +1,4 @@
+import asyncio
 from spade.agent import Agent
 from spade.behaviour import CyclicBehaviour
 from spade.message import Message
@@ -18,9 +19,7 @@ class FilhoAgent(Agent):
             print(f"[Filho] <- propose({msg.body})")
             self.agent.proposta = msg
             passos = [d for d in msg.body.split(",") if d]
-            # Só o Labirinto responde subscribe (ontology "labirinto")
-            self.agent.add_behaviour(FilhoAgent.Caminhar(passos),
-                                     Template(metadata={"ontology": "labirinto"}))
+            self.agent.add_behaviour(FilhoAgent.Caminhar(passos))
             self.kill()                    
 
     class Caminhar(CyclicBehaviour):
@@ -35,14 +34,13 @@ class FilhoAgent(Agent):
                 direcao = self.passos[self.i]
                 msg = Message(to=self.agent.labirinto_jid)
                 msg.set_metadata("performative", "subscribe")
-                msg.set_metadata("ontology", "labirinto")
                 msg.body = direcao
                 print(f"[Filho] -> subscribe({direcao})")
                 await self.send(msg)
 
                 resp = await self.receive(timeout=10)
                 if resp is None or resp.body != "ok":
-                    print("[Filho] movimento recusado, abortando")
+                    print("[Filho] movimento recusado")
                     await self.avisar_pai("failure", "Não consegui chegar")
                     self.kill()
                     return
@@ -55,12 +53,12 @@ class FilhoAgent(Agent):
         async def avisar_pai(self, performative, corpo):
             reply = self.agent.proposta.make_reply()
             reply.set_metadata("performative", performative)
-            reply.set_metadata("ontology", "filho")
             reply.body = corpo
             print(f"[Filho] -> {performative}({corpo})")
             await self.send(reply)
 
         async def on_end(self):
+            await asyncio.sleep(0.5)
             await self.agent.stop()
 
     async def setup(self):

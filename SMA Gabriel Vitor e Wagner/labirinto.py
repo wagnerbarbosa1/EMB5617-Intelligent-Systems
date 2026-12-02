@@ -1,3 +1,4 @@
+import asyncio
 from spade.agent import Agent
 from spade.behaviour import CyclicBehaviour
 from spade.template import Template
@@ -8,7 +9,7 @@ PAREDE, INICIO, OBJETIVO = "1", "2", "X"
 
 # 1 = parede | 0 = livre | 2 = início | X = objetivo
 
-MAPA_SALA = [
+MAPA_PADRAO = [
     "11111111",
     "12000001",
     "10000001",
@@ -22,9 +23,10 @@ def quem(msg):
 
 
 class LabirintoAgent(Agent):
-    def __init__(self, jid, password, mapa=None, **kwargs):
+    def __init__(self, jid, password, mapa=None, pausa=0.0, **kwargs):
         super().__init__(jid, password, **kwargs)
-        self.mapa = mapa or MAPA_SALA
+        self.mapa = mapa or MAPA_PADRAO
+        self.pausa = pausa              # segundos de espera após cada movimento (para dar para ver)
         self.inicio = self._achar(INICIO)
         self.objetivo = self._achar(OBJETIVO)
         self.posicoes = {}      
@@ -45,7 +47,7 @@ class LabirintoAgent(Agent):
         l, c = self.pos_de(jid)
         return [d for d, (dl, dc) in DIRECOES.items() if self.livre(l + dl, c + dc)]
 
-
+        
     class ResponderCaminhos(CyclicBehaviour):
         async def run(self):
             msg = await self.receive(timeout=30)
@@ -53,7 +55,6 @@ class LabirintoAgent(Agent):
                 return
             print(f"[Labirinto] <- request({msg.body}) de {quem(msg)}")
             reply = msg.make_reply()
-            reply.set_metadata("ontology", "labirinto")
             reply.set_metadata("performative", "inform")
             reply.body = ",".join(self.agent.sucessores(quem(msg)))      
             print(f"[Labirinto] -> inform({reply.body})")
@@ -67,13 +68,13 @@ class LabirintoAgent(Agent):
             ag, jid = self.agent, quem(msg)
             print(f"[Labirinto] <- subscribe({msg.body}) de {jid}")
             reply = msg.make_reply()
-            reply.set_metadata("ontology", "labirinto")
             reply.set_metadata("performative", "inform")
             if msg.body in ag.sucessores(jid):
                 l, c = ag.pos_de(jid)
                 dl, dc = DIRECOES[msg.body]
                 ag.posicoes[jid] = (l + dl, c + dc)          
                 reply.body = "ok"
+                await asyncio.sleep(ag.pausa)
             else:
                 reply.body = "nok"
             print(f"[Labirinto] -> inform({reply.body})")
@@ -87,7 +88,6 @@ class LabirintoAgent(Agent):
             ag, jid = self.agent, quem(msg)
             print(f"[Labirinto] <- query-if({msg.body}) de {jid}")
             reply = msg.make_reply()
-            reply.set_metadata("ontology", "labirinto")
             if ag.pos_de(jid) == ag.objetivo:
                 reply.set_metadata("performative", "inform")
                 reply.body = "done"
