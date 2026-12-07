@@ -8,12 +8,15 @@ def drop_strange_values(df : pd.DataFrame) -> pd.DataFrame:
 
     #transforma variaveis x em numericas
     df["Km"] = pd.to_numeric(df["Km"], errors="coerce")
+    df["Preco"] = pd.to_numeric(df["Preco"], errors="coerce")
 
     df = df.dropna() #remove os valores nulos do dataset
-    df = df[df["Km"] != 0] #remove os valores de carros com 0Km
+    df = df.drop(columns=["ID"])
+    df = df[(df["Km"] >= df["Km"].quantile(0.20)) & (df["Km"] <= df["Km"].quantile(0.80))] #remove outliers com km
     df = df[df["Modelo"] != 240] #remove valor 240 que nao há representação clara no dataset
-    df = df[df["Km"] <= 1000000]
+    df = df[(df["Preco"] >= df["Preco"].quantile(0.20)) & (df["Preco"] <= df["Preco"].quantile(0.80))] #remove outliers de preço
     df = df[df["Fabricante"] != "სხვა"] #remove marca que nao existe
+
     return df
 
 

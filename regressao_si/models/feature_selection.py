@@ -9,7 +9,7 @@ def feature_w_catboost(df : pd.DataFrame):
     #codifica variaveis categóricas
     df_target = df[["Preco"]].copy()
     df_k = df.copy()
-    df_k.drop(columns=["Preco", "ID", "Faixa_Preco"], inplace=True)
+    df_k.drop(columns=["Preco", "Faixa_Preco"], inplace=True)
 
     #identifica variáveis categóricas
     cat_features = df_k.select_dtypes(include=["object", "category", "bool"]).columns.to_list()
@@ -41,9 +41,7 @@ def normalize_and_discretize(df : pd.DataFrame, scaler=None, columns=None):
         df[numerical] = scaler.transform(df[numerical])
 
     df = pd.get_dummies(df, columns=categorical, dtype=int)
-
-    #alinha as colunas
     if columns is not None:
         df = df.reindex(columns=columns, fill_value=0)
 
-    return df, scaler
+    return df, scaler, df.columns
